@@ -1,0 +1,8 @@
+method,threshold,threshold,threshold,strength,strength,strength
+,min,median,max,min,median,max
+M2t,0.65,0.7,0.7,1,8.0,8
+M5t,0.6,0.65,0.65,2,2.0,4
+M5t_purebroad,0.65,0.65,0.7,1,1.0,1
+U2t,0.7,0.75,0.8,1,2.0,2
+U5t,0.7,0.75,0.75,1,1.0,1
+U5t_purebroad,0.65,0.7,0.75,1,1.0,1

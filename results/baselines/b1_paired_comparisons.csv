@@ -1,0 +1,11 @@
+Comparison,Isolates,Wins of 11,Mean dIoU,Wilcoxon p
+M5 vs M2+HAND,contour tree vs operational HAND mask (both on smoothing),5,0.037976528751663165,0.365234375
+M2+HAND vs M2,15 m HAND mask on smoothing,10,0.007879608625405026,0.001953125
+M3 vs M3-HAND,relative elevation vs HAND as feature,7,0.01542958910048222,0.3203125
+M1 vs OTSU,trained classifier vs Otsu,11,0.22027974011067936,0.0009765625
+U1 vs M1,U-Net vs gradient boosting,8,0.08211126464146118,0.0673828125
+U2 vs U1,smoothing on U-Net,10,0.00030611412627639463,0.0048828125
+U5 vs U2,flow structure vs smoothing on U-Net,9,0.01848432989371701,0.0322265625
+U5 vs U1,contour tree on U-Net,9,0.018790444019993406,0.0322265625
+U5 vs M5,U-Net vs boosting under the contour tree,7,0.030253116500061374,0.240234375
+"Gate U2/U5, tau = 4 m vs U5","relief gate (4 m) vs contour tree, U-Net",4,-0.0004460761693683802,0.9375

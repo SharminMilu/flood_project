@@ -1,0 +1,5 @@
+Step,Median ms per chip,Max ms
+"MRF inference (ICM, beta = 8)",35.09095002664253,49.16649998631328
+Contour tree construction (from DEM),34.43119995063171,41.731700068339705
+"HMCT inference (max-sum, lambda = 4)",9.952249994967133,12.253199936822057
+HMCT total,44.922250031959265,53.98490000516176

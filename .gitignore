@@ -1,0 +1,13 @@
+# Only code, tests and results go into the repository.
+# data/, work/, original/, logs/, report/, notes and .venv stay local.
+/*
+!/.gitignore
+!/README.md
+!/floodmap/
+!/tests/
+!/results/
+!/step*.py
+!/get_*.py
+
+__pycache__/
+*.pyc
