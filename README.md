@@ -36,8 +36,34 @@ method in exactly one component. Results: [results/RESULTS.md](results/RESULTS.m
 | `logs/` | Console output of every run |
 | `original/` | The earlier project's code, handover and tables, kept for reference only |
 
-Not in this repository (too large or local only): `data/` (download with the `get_*.py` scripts),
-`work/`, `logs/`, `original/` and `.venv/`.
+Not in this repository (too large or local only): `data/` (see Data below), `work/`, `logs/`,
+`original/` and `.venv/`.
+
+## Data
+
+The per-chip inputs (1.8 GB) are attached to the release
+[data-v1](https://github.com/SharminMilu/flood_project/releases/tag/data-v1). Unzip each file in this
+folder; the files land in `data/<Event>/`.
+
+| File | Contents | Size |
+|---|---|---|
+| `sen1floods11_chips.zip` | Sentinel-1 radar (`S1Hand`), hand labels (`LabelHand`), JRC water (`JRCWaterHand`), split lists | 699 MB |
+| `dem_glo30.zip` | Copernicus GLO-30 elevation per chip (`*_DEM.tif`) | 347 MB |
+| `hand.zip` | Height above nearest drainage per chip (`*_HAND.tif`) | 403 MB |
+| `fabdem.zip` | FABDEM elevation per chip (`*_FABDEM.tif`) | 334 MB |
+
+```powershell
+gh release download data-v1 --repo SharminMilu/flood_project
+Get-ChildItem *.zip | ForEach-Object { Expand-Archive $_ -DestinationPath . -Force }
+```
+
+Instead of the release, the same files can be rebuilt with `get_sen1floods11.py`, `get_dem.py`,
+`get_dem.py hand` and `get_fabdem.py`.
+
+Sources and licences: Sen1Floods11 (Bonafilia et al. 2020, CC BY 4.0); Copernicus DEM GLO-30
+(© DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the
+European Union and ESA); ASF Global 30 m HAND (derived from GLO-30); FABDEM (Hawker et al. 2022,
+CC BY-NC-SA 4.0, non-commercial use only).
 
 ## Reproduce
 
