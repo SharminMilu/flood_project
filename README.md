@@ -1,43 +1,94 @@
-# How much does spatial information help SAR flood mapping?
+# From Pixel-Wise Classification to Terrain-Aware Flood Mapping
 
-A controlled comparison on Sen1Floods11: five methods that share one classifier,
-one feature pipeline and one evaluation, each differing from its comparison
-method in exactly one component. Results: [results/RESULTS.md](results/RESULTS.md).
+Code, results and figures for the CSCI 6600 (Geospatial Data Science, Fall 2026) final report
+*From Pixel-Wise Classification to Terrain-Aware Flood Mapping: A Comparative Study of Spatial
+Information for SAR* by Sharmin Akter Milu.
+
+A pixel classifier (gradient boosting or a U-Net) turns Sentinel-1 radar (VV, VH) into a water
+probability for every pixel. Two clean-ups are then compared: plain neighbour smoothing (an MRF) and the
+hidden Markov contour tree (HMCT), which uses Copernicus GLO-30 elevation and the rule that water above
+dry ground is unlikely. Every method is tested on the 11 floods of Sen1Floods11, each flood held out in
+turn, with all settings tuned without the test flood.
+
+## Where to start
+
+| Report part | Code |
+|---|---|
+| Algorithm 1 (join tree, union-find) | `floodmap/spatial.py`: `_find`, `_join_tree`, `contour_tree` |
+| Algorithm 2 (exact two-pass max-sum inference) | `floodmap/spatial.py`: `_max_sum`, `hmct` |
+| MRF baseline (ICM) | `floodmap/spatial.py`: `mrf_icm` |
+| Algorithm 3 (nested leave-one-flood-out tuning of cut-off and strength) | `step15_calibrated.py`: `score_grid`, `fold` |
+| Proposition 1 (exactness) checked by brute force | `tests/test_spatial.py` |
+| Classifiers | `floodmap/classify.py` (gradient boosting), `floodmap/unet.py` (U-Net) |
+| Data loading, valid pixels, relief | `floodmap/data.py` |
+| IoU and confusion counts | `floodmap/metrics.py` |
+
+Every script and module starts with a short description of what it does, what it reads and what it writes.
+
+## Report tables and figures → code and result files
+
+| In the report | Made by | Result file |
+|---|---|---|
+| Figure 1 (case-study maps) | `step20_report_case_maps.py` | `results/figures/fig_cases.png` |
+| Figure 2 (join-tree example) | `step19_report_figures.py` | `results/figures/fig_tree.pdf` |
+| Figure 3 (water kept by HMCT) | `step19_report_figures.py` | `results/figures/fig_kept.pdf` |
+| Table 2 (data and IoU per flood) | `step10_p4_report.py`, `step15_calibrated.py` | `results/p4/t1.csv`, `results/calibrated/k3_by_event.csv` |
+| Table 3 (precision, recall, IoU, flood-water IoU) | `step15_calibrated.py` | `results/calibrated/k1_calibrated_methods_mean_of_11_events.csv` |
+| Table 4 (paired tests) | `step15_calibrated.py` | `results/calibrated/k2_paired_comparisons.csv` |
+| Figure 4 (gain per flood) | `step19_report_figures.py` | `results/figures/fig_perflood.pdf` (from `k3_by_event.csv`) |
+| Figure 5 (gain by relief, bootstrap intervals) | `step15_calibrated.py`, `step19_report_figures.py` | `results/calibrated/k4_gain_by_relief.csv`, `results/figures/fig_relief.pdf` |
+| Figure 6 (FABDEM, added elevation error, random surface) | `step16_calibrated_dem.py`, `step19_report_figures.py` | `results/calibrated_dem/e1_calibrated_elevation_surfaces_mean_of_11_events.csv`, `results/figures/fig_elevation.pdf` |
+| Table 5 (simpler options: Otsu, HAND, elevation as input) | `step6_baselines.py`, `step9_baselines_analysis.py` | `results/baselines/a1_all_methods_mean_iou_of_11_events.csv` |
+| Official train/test split | `step11_official_split.py`, `step15_calibrated.py` | `results/calibrated/k6_official_split_calibrated.csv` |
+| Table 6 (run time) | `step10_p4_report.py` | `results/p4/t4.csv` |
+| Tuning example (test flood USA) | `step18_tuning_example.py` | `results/calibrated/k8_tuning_example_USA.csv` |
+| Chosen cut-offs and strengths | `step15_calibrated.py` | `results/calibrated/k5_chosen_settings.csv` |
+
+Table numbers follow the order of the tables in the report (Table 1 is the related-work table).
+
+### Method names in the code and result files
+
+| Code name | In the report |
+|---|---|
+| `M1` | gradient boosting alone, cut-off 0.5 |
+| `M1t` | gradient boosting alone, tuned cut-off |
+| `M2t` | gradient boosting + MRF, tuned |
+| `M5t` | gradient boosting + HMCT, tuned |
+| `M3`, `M4` | boosting with relative elevation as a third input, alone and + MRF (Table 5) |
+| `U1`, `U1t`, `U2t`, `U5t` | the same for the U-Net |
+| suffix `_fabdem` | HMCT on FABDEM instead of GLO-30 |
+| suffix `_broad1` … `_broad8` | HMCT on GLO-30 with 1 … 8 m of smooth added error |
+| suffix `_purebroad` | HMCT on a random smooth surface (no real terrain) |
+| `AW`, `FW` | IoU on all water, and on flood water only (JRC permanent water removed) |
 
 ## Layout
 
 | Path | Contents |
 |---|---|
 | `get_sen1floods11.py` | Downloads S1Hand, LabelHand, JRCWaterHand for all 446 chips into `data/<Event>/` |
-| `get_dem.py` | Builds `<Chip>_DEM.tif` from Copernicus GLO-30 on each chip's grid; `get_dem.py hand` builds `<Chip>_HAND.tif` from ASF Global 30 m HAND |
-| `floodmap/data.py` | Loading, valid mask, relative elevation, relief; cache in `work/cache/` |
-| `floodmap/classify.py` | Gradient-boosting pixel classifier |
-| `floodmap/spatial.py` | MRF/ICM and the hidden Markov contour tree (numba) |
-| `floodmap/tuning.py` | Inner leave-one-event-out tuning of each spatial model |
-| `floodmap/metrics.py` | Confusion counts and IoU summaries |
-| `floodmap/unet.py` | U-Net pixel classifier (PyTorch, GPU) |
-| `step1_classifiers.py` … `step5_combine_seeds.py` | Main pipeline: M1–M5, analysis, seed combination |
-| `step6_baselines.py` | Otsu and HAND baselines |
-| `step7_unet.py`, `step8_unet_spatial.py` | U-Net (U1), and MRF (U2) and contour tree (U5) on its output |
-| `step9_baselines_analysis.py` | Baseline comparisons and the relief analysis on U-Net output → `results/baselines/` |
-| `step10_p4_report.py` | Data summary, precision/recall/F1, run time and case-study maps for the P4 report → `results/p4/` |
-| `get_fabdem.py` | Fetches only the needed FABDEM V1-2 tiles (1 GB) and builds `<Chip>_FABDEM.tif`; also fetch the split lists into `data/splits/` from `v1.1/splits/flood_handlabeled/` in the Sen1Floods11 bucket |
-| `floodmap/terrain.py` | Elevation surfaces for the contour tree: GLO-30, FABDEM, added noise, pure random |
-| `step11_official_split.py` | The dataset's train/valid/test/Bolivia split → `results/official/` |
-| `step12_dem_experiments.py`, `step13_dem_analysis.py` | Contour tree on FABDEM and noisy elevation → `results/dem/` |
-| `step14_controls.py` | No-terrain controls: tuned threshold, random surface → `results/controls/` |
-| `step15_calibrated.py` | Threshold tuned for every method: the fair comparison → `results/calibrated/` |
-| `step16_calibrated_dem.py` | The elevation experiments of steps 12–13 redone with tuned threshold and strength → `results/calibrated_dem/` |
-| `step17_relief_gate.py` | Relief-gated contour tree: HMCT on hilly chips, MRF on flat chips → `results/calibrated/` |
-| `step18_tuning_example.py` | Worked example of the inner tuning for one round (test flood USA) → `results/calibrated/` |
-| `tests/test_spatial.py` | Exactness checks for the spatial models |
-| `results/` | Tables and figures (per seed and combined) |
-| `work/` | Intermediate probabilities, counts and tuning logs (`work/tuning/seed<s>_<model>_<methods>.csv`, one per tuning run; ~48 GB, regenerable) |
-| `logs/` | Console output of every run |
-| `original/` | The earlier project's code, handover and tables, kept for reference only |
+| `get_dem.py` | Builds `<Chip>_DEM.tif` from Copernicus GLO-30 on each chip's 10 m grid (bilinear); `get_dem.py hand` builds `<Chip>_HAND.tif` |
+| `get_fabdem.py` | Builds `<Chip>_FABDEM.tif` from FABDEM V1-2 in the same way; also fetches the official split lists |
+| `floodmap/` | Shared library: data, classifiers, MRF and HMCT, elevation surfaces, tuning, metrics |
+| `step1_classifiers.py` … `step5_combine_seeds.py` | Classifiers, MRF, HMCT, statistics and seed combination at cut-off 0.5 |
+| `step6_baselines.py`, `step9_baselines_analysis.py` | Otsu and HAND baselines (Table 5) |
+| `step7_unet.py`, `step8_unet_spatial.py` | U-Net classifier, and MRF and HMCT on its output |
+| `step10_p4_report.py` | Data summary and run time (Tables 2 and 6) |
+| `step11_official_split.py` | The dataset's own train/test split |
+| `step12_dem_experiments.py`, `step13_dem_analysis.py` | HMCT on FABDEM and on noisy elevation, cut-off 0.5 |
+| `step14_controls.py` | Tuned cut-off and random-surface controls |
+| `step15_calibrated.py` | **Main experiment**: cut-off and strength tuned for every method (Algorithm 3) |
+| `step16_calibrated_dem.py` | The elevation experiments redone with tuned settings (Figure 6) |
+| `step17_relief_gate.py` | Extra test, not in the report: HMCT on hilly chips only, MRF on flat chips |
+| `step18_tuning_example.py` | Worked example of one tuning round |
+| `step19_report_figures.py`, `step20_report_case_maps.py` | The report's figures → `results/figures/` |
+| `tests/test_spatial.py` | Checks that the tree is valid and that max-sum equals brute force |
+| `results/` | All tables (CSV) and figures; `results/RESULTS.md` is the full log of every run |
 
-Not in this repository (too large or local only): `data/` (see Data below), `work/`, `logs/`,
-`original/` and `.venv/`.
+`results/RESULTS.md` records the experiments in the order they were run. Its sections 1–10 use the
+fixed cut-off 0.5; sections 11–12 (tuned cut-offs) are the numbers used in the report.
+
+Not in this repository (too large or local only): `data/` (see Data below), `work/` (intermediate
+probabilities and tuning logs, about 48 GB, rebuilt by the steps), `logs/` and `.venv/`.
 
 ## Data
 
@@ -104,12 +155,13 @@ Then, from this folder (Windows paths shown):
 .venv/Scripts/python.exe step16_calibrated_dem.py
 .venv/Scripts/python.exe step17_relief_gate.py
 .venv/Scripts/python.exe step18_tuning_example.py
+.venv/Scripts/python.exe step19_report_figures.py
+.venv/Scripts/python.exe step20_report_case_maps.py
 ```
 
-Repeat steps 1–4 and 6 for seeds 1 and 2 before step 5 (steps 7–8 optionally). On a 16-core laptop, step 1
-takes about 40 minutes per seed (132 classifier fits), steps 2–4 about 10 minutes.
-Step 7 trains 66 U-Nets (11 outer, 55 for tuning) at about 5 minutes each on an
-8 GB laptop GPU, so about 5.6 hours per seed; step 8 takes about 5 minutes.
-Step 11 takes about 10 minutes per seed, step 12 about 2 minutes per run (55 runs;
-run one job at a time: a worker pool crashed once with several running), step 14 about 40 minutes
-and step 15 about 4 hours.
+Repeat steps 1–4, 6 and 7–8 for seeds 1 and 2 before step 5. On a 16-core laptop, step 1 takes about
+40 minutes per seed (132 classifier fits) and steps 2–4 about 10 minutes. Step 7 trains 66 U-Nets
+(11 outer, 55 for tuning) at about 5 minutes each on an 8 GB laptop GPU, so about 5.6 hours per seed;
+step 8 takes about 5 minutes. Step 11 takes about 10 minutes per seed, step 12 about 2 minutes per run
+(55 runs; run one job at a time), step 14 about 40 minutes, step 15 about 4 hours, and steps 19–20 under
+a minute.

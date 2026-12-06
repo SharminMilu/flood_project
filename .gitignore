@@ -11,3 +11,6 @@
 
 __pycache__/
 *.pyc
+
+# Illustration without a script that makes it; kept locally only
+/results/fake_map_steps.png
