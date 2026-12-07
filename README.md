@@ -10,6 +10,19 @@ hidden Markov contour tree (HMCT), which uses Copernicus GLO-30 elevation and th
 dry ground is unlikely. Every method is tested on the 11 floods of Sen1Floods11, each flood held out in
 turn, with all settings tuned without the test flood.
 
+## Quick check (a few minutes, no data download)
+
+```bash
+pip install -r requirements.txt
+python -m tests.test_spatial
+python step19_report_figures.py
+```
+
+The test checks that the tree is valid and that HMCT's max-sum inference finds the same best labelling as
+trying every labelling (300 random terrains). The second command rebuilds Figures 2, 4, 5 and 6 of the
+report from the CSV files in `results/` into `results/figures/`; Figure 3 needs the intermediate files of
+a full run and is skipped with a message. A full run of all steps is described under Reproduce.
+
 ## Where to start
 
 | Report part | Code |
@@ -118,15 +131,16 @@ CC BY-NC-SA 4.0, non-commercial use only).
 
 ## Reproduce
 
-Python 3.12 environment (created with uv):
+Python 3.12 with the packages in `requirements.txt` (for the U-Net steps on a GPU, install the CUDA build
+of torch as noted there):
 
 ```bash
-uv venv --python 3.12 .venv
-uv pip install --python .venv numpy scikit-learn scipy rasterio pandas matplotlib numba statsmodels
-uv pip install --python .venv torch --index-url https://download.pytorch.org/whl/cu128
+python -m venv .venv
+.venv/Scripts/python.exe -m pip install -r requirements.txt
 ```
 
-Then, from this folder (Windows paths shown):
+A full run needs about 25–30 hours, an NVIDIA GPU for steps 7–8 and about 48 GB of disk for `work/`.
+Then, from this folder (Windows paths shown; on macOS or Linux use `.venv/bin/python`):
 
 ```bash
 .venv/Scripts/python.exe get_sen1floods11.py

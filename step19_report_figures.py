@@ -159,7 +159,7 @@ try:
     iou = lambda a: tp(a) / int(((a | tr) & v).sum())
     print("IoU cut-off only %.3f, HMCT %.3f" % (iou(w), iou(y)))
 except Exception as e:  # work/ may be missing on another machine
-    print("kept figure skipped:", e)
+    print("Figure 3 (fig_kept.pdf) skipped: it needs work/probs/ from a full run of steps 1-3 (" + str(e) + ")")
 print("single-break threshold p* =", float(expit(LAM + np.log1p(-np.exp(-LAM)) + logit(T))),
       " two-break p* =", float(expit(2 * (LAM + np.log1p(-np.exp(-LAM))) + logit(T))))
 
